@@ -8,8 +8,14 @@ export const Route = createFileRoute("/api/public/product-image/$")({
         if (!key || key.includes("..") || !/^[\w./-]+$/.test(key)) {
           return new Response("Not found", { status: 404 });
         }
-        const { supabase } = await import("@/integrations/supabase/client");
-        const { data, error } = await supabase.storage.from("product-images").download(key);
+        const imagePath = `/api/public/product-image/${key}`;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const [{ data: product }, { data: productImage }] = await Promise.all([
+          supabaseAdmin.from("products").select("id").eq("image_url", imagePath).limit(1).maybeSingle(),
+          supabaseAdmin.from("product_images").select("id").eq("url", imagePath).limit(1).maybeSingle(),
+        ]);
+        if (!product && !productImage) return new Response("Not found", { status: 404 });
+        const { data, error } = await supabaseAdmin.storage.from("product-images").download(key);
         if (error || !data) return new Response("Not found", { status: 404 });
         return new Response(data, {
           headers: {
