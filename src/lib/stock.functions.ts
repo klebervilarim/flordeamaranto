@@ -19,15 +19,9 @@ export const getStockStatus = createServerFn({ method: "GET" })
 
 export const claimFirstAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const admins = await adminCount();
-    if (admins > 0) throw new Error("Já existe um administrador cadastrado.");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
-      .from("user_roles")
-      .insert({ user_id: context.userId, role: "admin" });
-    if (error) throw new Error("Não foi possível ativar o administrador.");
-    return { ok: true };
+  .handler(async (): Promise<{ ok: true }> => {
+    // Promoção a administrador é feita apenas pelo backend; não há autoatribuição.
+    throw new Error("A ativação de administrador não está disponível.");
   });
 
 export type StockItem = {

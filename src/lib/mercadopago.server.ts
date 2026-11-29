@@ -293,6 +293,7 @@ export async function getMercadoPagoPayment(paymentId: string) {
     id: number | string;
     status: string;
     status_detail?: string;
+    transaction_amount?: number;
     external_reference?: string;
     metadata?: Record<string, unknown>;
   };
