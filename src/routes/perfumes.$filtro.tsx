@@ -8,7 +8,7 @@ const PRESETS: Record<string, Preset> = {
   arabes: {
     title: "Perfumes Árabes",
     subtitle: "Oud, âmbar, resinas e especiarias: a assinatura do Oriente Médio.",
-    base: { productTypes: ["perfume", "miniatura", "decant"], origins: ["arabe"] },
+    base: { productTypes: ["perfume", "miniatura"], origins: ["arabe"] },
   },
   miniaturas: {
     title: "Miniaturas",
@@ -118,7 +118,6 @@ function FilteredPerfumes() {
       title={preset.title}
       subtitle={preset.subtitle}
       base={{ ...preset.base, withPhotos: true }}
-      showDecants={Route.useParams().filtro === "arabes"}
       facets={["genders", "origins", "families", "brandSlugs", "longevity", "sillage"]}
     />
   );

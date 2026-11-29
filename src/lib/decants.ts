@@ -1,4 +1,4 @@
-export const DECANT_VOLUMES = ["5ml", "10ml"] as const;
+export const DECANT_VOLUMES = ["3ml", "5ml", "10ml"] as const;
 
 export function normalizeVolume(value: unknown): string | undefined {
   const text = String(value ?? "").trim().toLowerCase().replace(/\s+/g, "");

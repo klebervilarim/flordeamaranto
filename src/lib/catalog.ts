@@ -179,8 +179,8 @@ export async function fetchProducts(filters: CatalogFilters = {}): Promise<Produ
   }
 
   // Um único card por perfume: decants 5ml/10ml do mesmo nome viram um só,
-  // sempre com o menor preço (o de 5ml). Com filtro de volume, mantém o volume escolhido.
-  if (!filters.decantVolumes?.length) {
+  // sempre com o menor preço. Com filtro de volume, agrupa só os volumes escolhidos.
+  {
     const groups = new Map<string, Product[]>();
     const rest: Product[] = [];
     for (const p of rows) {

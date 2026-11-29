@@ -17,6 +17,7 @@ import { Route as CarrinhoRouteImport } from './routes/carrinho'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CorpoEBanhoRouteImport } from './routes/corpo-e-banho'
 import { Route as CosmeticosRouteImport } from './routes/cosmeticos'
+import { Route as DecantsRouteImport } from './routes/decants'
 import { Route as EntregaEFreteRouteImport } from './routes/entrega-e-frete'
 import { Route as EstoqueRouteImport } from './routes/estoque'
 import { Route as FavoritosRouteImport } from './routes/favoritos'
@@ -94,6 +95,11 @@ const CorpoEBanhoRoute = CorpoEBanhoRouteImport.update({
 const CosmeticosRoute = CosmeticosRouteImport.update({
   id: '/cosmeticos',
   path: '/cosmeticos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DecantsRoute = DecantsRouteImport.update({
+  id: '/decants',
+  path: '/decants',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntregaEFreteRoute = EntregaEFreteRouteImport.update({
@@ -299,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/corpo-e-banho': typeof CorpoEBanhoRoute
   '/cosmeticos': typeof CosmeticosRoute
+  '/decants': typeof DecantsRoute
   '/entrega-e-frete': typeof EntregaEFreteRoute
   '/estoque': typeof EstoqueRouteWithChildren
   '/favoritos': typeof FavoritosRoute
@@ -347,6 +354,7 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/corpo-e-banho': typeof CorpoEBanhoRoute
   '/cosmeticos': typeof CosmeticosRoute
+  '/decants': typeof DecantsRoute
   '/entrega-e-frete': typeof EntregaEFreteRoute
   '/favoritos': typeof FavoritosRoute
   '/maquiagem': typeof MaquiagemRoute
@@ -395,6 +403,7 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/corpo-e-banho': typeof CorpoEBanhoRoute
   '/cosmeticos': typeof CosmeticosRoute
+  '/decants': typeof DecantsRoute
   '/entrega-e-frete': typeof EntregaEFreteRoute
   '/estoque': typeof EstoqueRouteWithChildren
   '/favoritos': typeof FavoritosRoute
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/corpo-e-banho'
     | '/cosmeticos'
+    | '/decants'
     | '/entrega-e-frete'
     | '/estoque'
     | '/favoritos'
@@ -493,6 +503,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/corpo-e-banho'
     | '/cosmeticos'
+    | '/decants'
     | '/entrega-e-frete'
     | '/favoritos'
     | '/maquiagem'
@@ -540,6 +551,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/corpo-e-banho'
     | '/cosmeticos'
+    | '/decants'
     | '/entrega-e-frete'
     | '/estoque'
     | '/favoritos'
@@ -589,6 +601,7 @@ export interface RootRouteChildren {
   CheckoutRoute: typeof CheckoutRoute
   CorpoEBanhoRoute: typeof CorpoEBanhoRoute
   CosmeticosRoute: typeof CosmeticosRoute
+  DecantsRoute: typeof DecantsRoute
   EntregaEFreteRoute: typeof EntregaEFreteRoute
   EstoqueRoute: typeof EstoqueRouteWithChildren
   FavoritosRoute: typeof FavoritosRoute
@@ -673,6 +686,13 @@ declare module '@tanstack/react-router' {
       path: '/cosmeticos'
       fullPath: '/cosmeticos'
       preLoaderRoute: typeof CosmeticosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/decants': {
+      id: '/decants'
+      path: '/decants'
+      fullPath: '/decants'
+      preLoaderRoute: typeof DecantsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entrega-e-frete': {
@@ -986,6 +1006,7 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   CorpoEBanhoRoute: CorpoEBanhoRoute,
   CosmeticosRoute: CosmeticosRoute,
+  DecantsRoute: DecantsRoute,
   EntregaEFreteRoute: EntregaEFreteRoute,
   EstoqueRoute: EstoqueRouteWithChildren,
   FavoritosRoute: FavoritosRoute,

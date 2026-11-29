@@ -98,6 +98,7 @@ export function Header() {
                 {[
                   { label: "Home", to: "/" },
                   { label: "Perfumes", to: "/perfumes" },
+                  { label: "Decants", to: "/decants" },
                   ...NAV_SIMPLE.slice(1),
                   { label: "Marcas", to: "/marcas" },
                 ].map((item) => (
@@ -352,6 +353,8 @@ export function Header() {
               </div>
             </div>
           </div>
+
+          <NavLink to="/decants" label="Decants" />
 
           <div className="group relative">
             <button className="flex items-center gap-1 py-3 text-[0.7rem] tracking-[0.22em] uppercase transition-colors hover:text-gold">

@@ -15,3 +15,4 @@
 
 - Customer-created orders/items/reviews are sanitized by DB triggers (status pending, catalog prices, approved=false); server code with service role bypasses them. Why: client can write these tables directly.
 - Mercado Pago webhook only applies a payment bound to the order (payment_id match or amount >= total). Why: webhook has no signature.
+- Decants live only on /decants (excluded from perfume catalogs); volumes come from DECANT_VOLUMES and catalog always groups one card per perfume. Why: user wants decants separated and never repeated.
