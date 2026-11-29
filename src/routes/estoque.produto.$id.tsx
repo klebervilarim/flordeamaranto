@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { ArrowLeft, Loader2, Upload } from "lucide-react";
+import { ArrowLeft, Copy, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { brl } from "@/lib/format";
 import { GENDER_LABELS, ORIGIN_LABELS, PRODUCT_TYPE_LABELS } from "@/lib/catalog";
@@ -22,12 +22,14 @@ import {
 } from "@/components/ui/select";
 import placeholder from "@/assets/product-placeholder.jpg";
 import {
+  cloneProduct,
   getStockProduct,
   listStockBrands,
   updateProduct,
   uploadProductImage,
   type StockProductDetail,
 } from "@/lib/stock.functions";
+import { getDecantClone } from "@/lib/decants";
 
 export const Route = createFileRoute("/estoque/produto/$id")({
   head: () => ({
@@ -122,6 +124,7 @@ function ProductEditor({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const saveFn = useServerFn(updateProduct);
+  const cloneFn = useServerFn(cloneProduct);
   const uploadFn = useServerFn(uploadProductImage);
   const fileRef = useRef<HTMLInputElement>(null);
   const secondaryFileRef = useRef<HTMLInputElement>(null);
@@ -152,45 +155,59 @@ function ProductEditor({
 
   const cost = num(costPrice);
   const suggested = cost != null ? Math.round(cost * 1.4 * 100) / 100 : null;
+  const decantClone = productType === "decant" ? getDecantClone(name, volume) : null;
+
+  const productPayload = () => {
+    const priceNum = num(price);
+    if (priceNum == null || priceNum <= 0) throw new Error("Informe um preço de venda válido.");
+    return {
+      id: product.id,
+      name: name.trim(),
+      sku: sku.trim(),
+      brandId: brandId === NONE ? null : brandId,
+      productType: productType || "perfume",
+      volume: volume.trim() || null,
+      gender: gender === NONE ? null : gender,
+      origin: origin === NONE ? null : origin,
+      categorySlug: product.category_slug,
+      price: priceNum,
+      salePrice: num(salePrice),
+      costPrice: cost,
+      stock: Math.max(0, Math.trunc(num(stock) ?? 0)),
+      purchaseLocation,
+      inspiration: inspiration.trim() || null,
+      shortDescription: shortDescription.trim() || null,
+      description: description.trim() || null,
+      imageUrl: imageUrl.trim() || null,
+      secondaryImageUrl: secondaryImageUrl.trim() || null,
+      status: status as "active" | "draft" | "archived",
+      featured,
+      bestseller,
+      isNew,
+    };
+  };
 
   const saveMutation = useMutation({
-    mutationFn: () => {
-      const priceNum = num(price);
-      if (priceNum == null || priceNum <= 0) throw new Error("Informe um preço de venda válido.");
-      return saveFn({
-        data: {
-          id: product.id,
-          name: name.trim(),
-          sku: sku.trim(),
-          brandId: brandId === NONE ? null : brandId,
-          productType: productType || "perfume",
-          volume: volume.trim() || null,
-          gender: gender === NONE ? null : gender,
-          origin: origin === NONE ? null : origin,
-          categorySlug: product.category_slug,
-          price: priceNum,
-          salePrice: num(salePrice),
-          costPrice: cost,
-          stock: Math.max(0, Math.trunc(num(stock) ?? 0)),
-          purchaseLocation,
-          inspiration: inspiration.trim() || null,
-          shortDescription: shortDescription.trim() || null,
-          description: description.trim() || null,
-          imageUrl: imageUrl.trim() || null,
-          secondaryImageUrl: secondaryImageUrl.trim() || null,
-          status: status as "active" | "draft" | "archived",
-          featured,
-          bestseller,
-          isNew,
-        },
-      });
-    },
+    mutationFn: () => saveFn({ data: productPayload() }),
     onSuccess: () => {
       toast.success("Produto salvo.");
       queryClient.removeQueries({ queryKey: ["stock-product", product.id] });
       queryClient.invalidateQueries({ queryKey: ["stock-list"] });
       queryClient.invalidateQueries({ queryKey: ["products"] });
       navigate({ to: "/estoque" });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const cloneMutation = useMutation({
+    mutationFn: () => cloneFn({ data: productPayload() }),
+    onSuccess: (cloned) => {
+      toast.success(
+        cloned.volume ? `Produto clonado como ${cloned.volume}. Revise os dados e salve.` : "Produto clonado. Revise os dados e salve.",
+      );
+      queryClient.invalidateQueries({ queryKey: ["stock-list"] });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      navigate({ to: "/estoque/produto/$id", params: { id: cloned.id } });
     },
     onError: (e) => toast.error(e.message),
   });
@@ -509,14 +526,32 @@ function ProductEditor({
             />
           </Field>
 
-          <div className="flex items-center gap-3 border-t border-border pt-6">
+          <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6">
             <Button
               variant="gold"
               size="pill"
-              disabled={saveMutation.isPending || uploading || aiBusy}
+              disabled={saveMutation.isPending || cloneMutation.isPending || uploading || aiBusy}
               onClick={() => saveMutation.mutate()}
             >
               {saveMutation.isPending ? "Salvando…" : "Salvar alterações"}
+            </Button>
+            <Button
+              variant="outlineInk"
+              size="pill"
+              disabled={saveMutation.isPending || cloneMutation.isPending || uploading || aiBusy}
+              onClick={() => cloneMutation.mutate()}
+              title="Cria um novo produto com os dados deste cadastro"
+            >
+              {cloneMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Copy className="mr-2 h-4 w-4" />
+              )}
+              {cloneMutation.isPending
+                ? "Clonando…"
+                : decantClone
+                  ? `Clonar como ${decantClone.volume}`
+                  : "Clonar perfume"}
             </Button>
             <Button asChild variant="outlineInk" size="pill">
               <Link to="/estoque">Cancelar</Link>

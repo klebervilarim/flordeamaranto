@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { adminCount, assertAdmin, callerIsAdmin, recordStockMovement } from "./stock.server";
+import { generateDecantSku, getDecantClone } from "./decants";
+import { slugify } from "./utils";
 
 /** Marca a segunda foto do produto (imagem da Fragrantica). */
 const FRAGRANTICA_ALT = "fragrantica";
@@ -308,6 +310,123 @@ export const updateProduct = createServerFn({ method: "POST" })
     const { error: costError } = await context.supabase.from("product_costs").upsert(costPatch);
     if (costError) throw new Error("Falha ao salvar o custo do produto.");
     return { ok: true };
+  });
+
+export const cloneProduct = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => productUpdateSchema.parse(input))
+  .handler(async ({ data, context }): Promise<{ id: string; volume: string | null }> => {
+    await assertAdmin(context.supabase, context.userId);
+    const { data: source, error: sourceError } = await context.supabase
+      .from("products")
+      .select("*")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (sourceError || !source) throw new Error("Produto de origem não encontrado.");
+
+    const decantClone = source.product_type === "decant"
+      ? getDecantClone(data.name, data.volume)
+      : null;
+    const clonedName = decantClone?.name ?? data.name;
+    const clonedVolume = decantClone?.volume ?? data.volume;
+    let brandName: string | undefined;
+    if (decantClone && data.brandId) {
+      const { data: brand } = await context.supabase
+        .from("brands")
+        .select("name")
+        .eq("id", data.brandId)
+        .maybeSingle();
+      brandName = brand?.name;
+    }
+    const sku = decantClone
+      ? generateDecantSku(clonedName, brandName, decantClone.volume)
+      : `${data.sku}-COPIA-${source.id.slice(0, 8).toUpperCase()}`.slice(0, 60);
+    const slug = slugify(`${clonedName}-${sku}`).slice(0, 180);
+
+    const { data: existing } = await context.supabase
+      .from("products")
+      .select("id")
+      .eq("sku", sku)
+      .maybeSingle();
+    if (existing) throw new Error(`Já existe um produto clonado com o SKU ${sku}.`);
+
+    const {
+      id: sourceId,
+      created_at: createdAt,
+      updated_at: updatedAt,
+      ...sourceFields
+    } = source;
+    void createdAt;
+    void updatedAt;
+    const { data: created, error: createError } = await context.supabase
+      .from("products")
+      .insert({
+        ...sourceFields,
+        name: clonedName,
+        sku,
+        slug,
+        brand_id: data.brandId,
+        product_type: data.productType || "perfume",
+        category_slug: data.categorySlug,
+        volume: clonedVolume,
+        gender: data.gender,
+        origin: data.origin,
+        price: data.price,
+        sale_price: data.salePrice,
+        stock: data.stock,
+        purchase_location: data.purchaseLocation,
+        inspiration: data.inspiration,
+        short_description: data.shortDescription,
+        description: data.description,
+        image_url: data.imageUrl,
+        status: data.status,
+        featured: data.featured,
+        bestseller: data.bestseller,
+        is_new: data.isNew,
+        rating: 0,
+        rating_count: 0,
+      })
+      .select("id")
+      .single();
+    if (createError) throw new Error("Não foi possível clonar o produto.");
+
+    const { data: sourceImages } = await context.supabase
+      .from("product_images")
+      .select("url, alt, sort_order")
+      .eq("product_id", sourceId);
+    const imageRows = (sourceImages ?? [])
+      .filter((image) => image.alt !== FRAGRANTICA_ALT)
+      .map((image) => ({ ...image, product_id: created.id }));
+    if (data.secondaryImageUrl) {
+      imageRows.push({
+        product_id: created.id,
+        url: data.secondaryImageUrl,
+        alt: FRAGRANTICA_ALT,
+        sort_order: 1,
+      });
+    }
+    if (imageRows.length > 0) {
+      const { error: imagesError } = await context.supabase.from("product_images").insert(imageRows);
+      if (imagesError) throw new Error("O produto foi clonado, mas não foi possível copiar as fotos.");
+    }
+    if (data.costPrice != null) {
+      const { error: costError } = await context.supabase.from("product_costs").upsert({
+        product_id: created.id,
+        cost_price: data.costPrice,
+        suggested_price: Math.round(data.costPrice * 1.4 * 100) / 100,
+        updated_at: new Date().toISOString(),
+      });
+      if (costError) throw new Error("O produto foi clonado, mas não foi possível copiar o custo.");
+    }
+    if (data.stock > 0) {
+      await recordStockMovement(context.supabase, {
+        productId: created.id,
+        previousQuantity: 0,
+        newQuantity: data.stock,
+        createdBy: context.userId,
+      });
+    }
+    return { id: created.id, volume: clonedVolume };
   });
 
 const productCreateSchema = z.object({

@@ -20,6 +20,25 @@ export function decantCatalogFilter(volumes: string[]) {
   return volumes.length ? { productTypes: ["decant"], decantVolumes: volumes } : {};
 }
 
+export type DecantClone = { name: string; volume: (typeof DECANT_VOLUMES)[number] };
+
+/** Troca o volume do decant no cadastro e, quando presente, também no nome. */
+export function getDecantClone(name: string, volume: string | null): DecantClone | null {
+  const currentVolume = normalizeVolume(volume);
+  if (currentVolume !== "5ml" && currentVolume !== "10ml") return null;
+  const nextVolume = currentVolume === "5ml" ? "10ml" : "5ml";
+  let replaced = false;
+  const nextName = name.replace(/\d+(?:[.,]\d+)?\s*ml\b/gi, (match) => {
+    if (normalizeVolume(match) !== currentVolume) return match;
+    replaced = true;
+    return nextVolume;
+  });
+  return {
+    name: replaced ? nextName : `${name.trim()} ${nextVolume}`.trim(),
+    volume: nextVolume,
+  };
+}
+
 export type DecantVolumeCounts = Record<string, number>;
 
 /**

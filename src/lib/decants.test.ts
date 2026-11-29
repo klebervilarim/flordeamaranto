@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countDecantVolumes, normalizeVolume } from "./decants";
+import { countDecantVolumes, getDecantClone, normalizeVolume } from "./decants";
 
 describe("countDecantVolumes", () => {
   it("counts decants per volume and ignores other product types", () => {
@@ -34,5 +34,32 @@ describe("countDecantVolumes", () => {
     expect(normalizeVolume("5")).toBe("5ml");
     expect(normalizeVolume(" 10 ML ")).toBe("10ml");
     expect(normalizeVolume("")).toBeUndefined();
+  });
+});
+
+describe("getDecantClone", () => {
+  it("clones a saved 10ml decant as 5ml and updates its name", () => {
+    expect(getDecantClone("Decant Hawas Black 10ml", "10 ml")).toEqual({
+      name: "Decant Hawas Black 5ml",
+      volume: "5ml",
+    });
+  });
+
+  it("clones a saved 5ml decant as 10ml and updates its name", () => {
+    expect(getDecantClone("Decant Gris 5 ML", "5ml")).toEqual({
+      name: "Decant Gris 10ml",
+      volume: "10ml",
+    });
+  });
+
+  it("adds the target volume when the product name has no volume", () => {
+    expect(getDecantClone("Decant Yara", "5ml")).toEqual({
+      name: "Decant Yara 10ml",
+      volume: "10ml",
+    });
+  });
+
+  it("does not treat a full-size perfume volume as a decant clone", () => {
+    expect(getDecantClone("Yara 100ml", "100ml")).toBeNull();
   });
 });
